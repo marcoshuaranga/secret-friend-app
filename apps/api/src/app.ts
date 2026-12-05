@@ -10,6 +10,8 @@ import { adminRoutes } from "./routes/admin.ts";
 import { eventRoutes } from "./routes/events.ts";
 import { meRoutes } from "./routes/me.ts";
 
+export const WORKER_HEADER = "X-Secret-Friend";
+
 /** La app Hono con sus efectos inyectados (`createApp(deps)`), para producción y pruebas. */
 export const createApp = (deps: Deps) =>
   new Hono<AppEnv>()
@@ -19,6 +21,8 @@ export const createApp = (deps: Deps) =>
       c.set("repo", crearRepo(drizzle(c.env.DB, { schema })));
       await next();
       c.header("Cache-Control", "no-store");
+      // Marca lo que respondió el Worker: las páginas estáticas no deben llevarlo (fase 6.3).
+      c.header(WORKER_HEADER, "api");
     })
     .use(readDevice)
     .get("/health", (c) => c.json({ ok: true }))

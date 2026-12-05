@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "secret-friend",
-      // El workflow de despliegue lo reemplaza con la variable D1_DATABASE_ID de GitHub.
+      // scripts/ensure-d1.sh lo reemplaza en el despliegue con el ID real (crea la base si falta).
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }

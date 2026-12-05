@@ -75,9 +75,9 @@ Si la sesión nueva no tiene `/opt/node26`, instalar Node 26 (LTS) desde nodejs.
 
 ## 7. Qué sigue
 
-1. **Usuario**: configurar Cloudflare y GitHub según `docs/despliegue.md` y lanzar *Actions → Deploy*.
+1. **Usuario**: crear los dos secrets `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` en GitHub (`docs/despliegue.md`) y lanzar *Actions → Deploy*. El workflow crea la base D1, migra, despliega y comprueba por sí mismo que solo `/api/*` despierta al Worker.
 2. **Usuario**: hacer de `main` la rama por defecto en GitHub.
-3. Tras el primer despliegue: comprobar en las métricas que solo `/api/*` cuenta solicitudes y que crear evento / entrar con contraseña no superan los 10 ms de CPU (si pasa, bajar `PASSWORD_ITERATIONS`).
+3. Tras el primer despliegue: revisar en *Logs* que crear evento / entrar con contraseña no superan los 10 ms de CPU (si pasa, bajar `PASSWORD_ITERATIONS`).
 4. Prueba real con un grupo de amigos; lo que surja se registra primero en el PRD.
 
 ## 8. Decisiones del 2026-11-21

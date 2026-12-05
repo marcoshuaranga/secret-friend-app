@@ -2,7 +2,7 @@
 
 Plan de construcción de la aplicación completa. El **qué** está en [`PRD.md`](./PRD.md) y el **cómo** en [`AGENTS.md`](./AGENTS.md); este archivo ordena el trabajo en fases y define cuándo cada una está terminada.
 
-> **Estado (2026-11-21): fases 0 a 7 implementadas y en verde** (`pnpm verify`, `pnpm test:e2e` y CI). Pendiente solo lo que requiere al usuario: 6.1, lanzar 6.3 y la prueba real con amigos (fase 7).
+> **Estado (2026-11-21): fases 0 a 7 implementadas y en verde** (`pnpm verify`, `pnpm test:e2e` y CI). Pendiente solo lo que requiere al usuario: crear los dos secrets (6.1), lanzar el workflow Deploy (6.3) y la prueba real con amigos (fase 7).
 >
 > Todo se trabaja en `main` (trunk-based). Cada tarea termina con `pnpm verify` en verde y un commit pequeño. Las fases se entregan en orden porque cada una se apoya en la anterior. Dentro de una fase, primero el escenario Gherkin y después el código.
 
@@ -134,9 +134,9 @@ Custom element `<sf-roulette>` con la secuencia de la fase 1.6. Única dependenc
 
 | # | Tarea | Quién |
 |---|---|---|
-| 6.1 | Crear la base D1 `secret-friend` en el panel de Cloudflare y guardar en GitHub: *secrets* `CLOUDFLARE_API_TOKEN` (permisos Workers Scripts y D1: edición) y `CLOUDFLARE_ACCOUNT_ID`; *variable* `D1_DATABASE_ID` | Usuario, con pasos que dejo escritos en `docs/despliegue.md` |
-| 6.2 | Workflow manual `.github/workflows/deploy.yml` (`workflow_dispatch`): `pnpm verify`, sustituye `database_id`, `wrangler d1 migrations apply DB --remote`, `wrangler deploy` | Agente |
-| 6.3 | Primer despliegue y comprobación de que solo `/api/*` despierta al Worker | Usuario lanza, agente verifica |
+| 6.1 | Guardar en GitHub solo dos *secrets*: `CLOUDFLARE_API_TOKEN` (Workers Scripts y D1: Edit) y `CLOUDFLARE_ACCOUNT_ID`. La base D1 la crea el workflow (`scripts/ensure-d1.sh`) | Usuario, con pasos en `docs/despliegue.md` |
+| 6.2 | ~~Workflow manual `.github/workflows/deploy.yml`~~ **Hecho**: `pnpm verify`, `wrangler whoami`, crea D1 si falta e inyecta su ID, migraciones remotas, `wrangler deploy`, smoke test | Agente |
+| 6.3 | Primer despliegue; la comprobación de que solo `/api/*` despierta al Worker es automática (`scripts/smoke.sh`, encabezado `X-Secret-Friend`) y tiene escenario e2e | Usuario lanza el workflow |
 | 6.4 | Cron Trigger diario: borra eventos vencidos y dispositivos sin eventos | Agente |
 | 6.5 | `_headers` para los estáticos (`Referrer-Policy: no-referrer`, `X-Content-Type-Options`, `X-Frame-Options`) y CSP con hashes generada por Astro (`security.csp`) | Agente |
 

@@ -49,7 +49,7 @@ packages/
 
 - `packages/core`: TypeScript puro, sin dependencias de runtime. Se ejecuta directamente con Node 26 (type stripping; imports relativos con extensión `.ts`, sin `enum` ni parameter properties). El Worker y la web lo consumen como dependencia del workspace.
 - `packages/contract`: única fuente de los esquemas de entrada de la API (`createEventSchema`, `claimSchema`, `eventTokenSchema`) y de sus tipos (`z.infer`). Reutiliza los límites de `core` (3–50 participantes). Expone `parseWith(schema)(entrada)`, que devuelve un `Result` en lugar de lanzar. El API valida con él en el borde y el frontend puede importar los mismos tipos.
-- `apps/api/migrations`: migraciones SQL generadas con `drizzle-kit generate`; `apps/api/wrangler.jsonc` define el Worker, los assets (`../web/dist`, con `run_worker_first` solo para `/api/*`) y el binding D1 `DB`. El `database_id` es un marcador que el workflow de despliegue reemplaza. Un Cron Trigger diario ejecuta la limpieza. `pnpm --filter @secret-friend/api dev` levanta todo en local (antes: `pnpm build` y `db:migrate:local`).
+- `apps/api/migrations`: migraciones SQL generadas con `drizzle-kit generate`; `apps/api/wrangler.jsonc` define el Worker, los assets (`../web/dist`, con `run_worker_first` solo para `/api/*`) y el binding D1 `DB`. El `database_id` es un marcador que `scripts/ensure-d1.sh` reemplaza al desplegar. Un Cron Trigger diario ejecuta la limpieza. `pnpm --filter @secret-friend/api dev` levanta todo en local (antes: `pnpm build` y `db:migrate:local`).
 - Pruebas: `pnpm test` (Cucumber: núcleo, contrato y API) y `pnpm test:e2e` (compila la web, levanta `wrangler dev` con un D1 temporal y recorre la UI con Playwright en un teléfono simulado; en local, `PLAYWRIGHT_CHROMIUM_PATH` permite usar un Chromium ya instalado). CI ejecuta ambos. Las pruebas de la API usan `app.request()` contra un D1 local de `getPlatformProxy()` de wrangler (`apps/api/features/support/world.ts`); cada nombre de dispositivo en los escenarios es un tarro de cookies distinto.
 
 - **pnpm workspaces** (`apps/*`, `packages/*`). Los scripts de la raíz (`build`, `typecheck`, `check`) recorren todos los paquetes.
@@ -136,7 +136,9 @@ Errores como `{ error: "<CODIGO>" }`: `INVALID_INPUT` (con `issues: [{ path, mes
 
 ### Despliegue
 
-- Workflow manual `.github/workflows/deploy.yml` (`workflow_dispatch`): `pnpm verify`, sustituye el `database_id` desde la variable `D1_DATABASE_ID`, aplica migraciones remotas y ejecuta `wrangler deploy`. Usa los *secrets* `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, configurados por el usuario en GitHub. El repositorio no guarda identificadores de la cuenta.
+- Workflow manual `.github/workflows/deploy.yml` (`workflow_dispatch`), **todo por código**: `pnpm verify`, `wrangler whoami`, `apps/api/scripts/ensure-d1.sh` (crea la base D1 si falta y escribe su ID en `wrangler.jsonc` solo durante la ejecución), migraciones remotas, `wrangler deploy` y `apps/api/scripts/smoke.sh` contra la URL publicada.
+- El usuario solo configura **dos secrets** en GitHub: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit y D1: Edit) y `CLOUDFLARE_ACCOUNT_ID`. Ninguna variable ni recurso manual. El repositorio no guarda identificadores de la cuenta. Pasos en `docs/despliegue.md`.
+- Toda respuesta de la API lleva `X-Secret-Friend: api`; las páginas estáticas no. El smoke test y el escenario e2e lo usan para comprobar que solo `/api/*` ejecuta el Worker.
 - Dominio: `*.workers.dev`. Un Cron Trigger diario borra eventos vencidos y dispositivos sin eventos.
 
 ## 7. Sorteo y ruleta

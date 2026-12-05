@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
+import { BASE_URL } from "../support/server.ts";
 import type { UiWorld } from "../support/world.ts";
+
+/** Encabezado que pone la API (apps/api/src/app.ts); los archivos estáticos no lo llevan. */
+const WORKER_HEADER = "x-secret-friend";
 
 const PASSWORD = "secreto123";
 
@@ -156,4 +160,21 @@ Then("ve el panel de {string}", async function (this: UiWorld, name: string) {
   const page = await this.page("Ana en otro teléfono");
   await page.locator("#panel").waitFor();
   assert.equal(await page.textContent("#panel-name"), name);
+});
+
+Then(
+  "las páginas {string} se sirven sin pasar por el Worker",
+  async function (this: UiWorld, paths: string) {
+    for (const path of paths.split(",").map((p) => p.trim())) {
+      const response = await fetch(`${BASE_URL}${path}`);
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get(WORKER_HEADER), null, `${path} pasó por el Worker`);
+    }
+  },
+);
+
+Then("{string} la responde el Worker", async function (this: UiWorld, path: string) {
+  const response = await fetch(`${BASE_URL}${path}`);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get(WORKER_HEADER), "api");
 });

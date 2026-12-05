@@ -9,6 +9,7 @@ import type {
   PublicEvent,
   RecoveryCandidate,
 } from "@secret-friend/contract";
+import { WORKER_HEADER } from "../../src/app.ts";
 import type { ApiWorld } from "../support/world.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -252,6 +253,15 @@ Then(
 
 When("pasan {int} días", function (this: ApiWorld, days: number) {
   this.now += days * DAY;
+});
+
+When("{string} consulta el estado de la API", async function (this: ApiWorld, device: string) {
+  await this.call(device, "GET", "/api/health");
+});
+
+Then("la respuesta la dio el Worker sin caché", function (this: ApiWorld) {
+  assert.equal(this.last.headers.get(WORKER_HEADER), "api");
+  assert.equal(this.last.headers.get("cache-control"), "no-store");
 });
 
 // --- Comprobaciones ---------------------------------------------------------------

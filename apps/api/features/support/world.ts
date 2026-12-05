@@ -40,6 +40,7 @@ Before(async () => {
 export interface ApiResponse {
   readonly status: number;
   readonly body: unknown;
+  readonly headers: Headers;
 }
 
 /** Un "dispositivo" es un tarro de cookies con nombre, como un navegador distinto. */
@@ -49,7 +50,7 @@ export class ApiWorld extends World {
   readonly fingerprints = new Map<string, string>();
   readonly tokens = new Map<string, string>();
   readonly eventIds = new Map<string, string>();
-  last: ApiResponse = { status: 0, body: undefined };
+  last: ApiResponse = { status: 0, body: undefined, headers: new Headers() };
   firstReceiver: string | undefined;
   results: Map<string, string> | undefined;
 
@@ -87,7 +88,11 @@ export class ApiWorld extends World {
     const setCookie = response.headers.get("set-cookie");
     if (setCookie) this.cookies.set(device, setCookie.split(";")[0] ?? "");
     const text = await response.text();
-    return { status: response.status, body: text ? JSON.parse(text) : undefined };
+    return {
+      status: response.status,
+      body: text ? JSON.parse(text) : undefined,
+      headers: response.headers,
+    };
   }
 
   tokenOf(event: string): string {

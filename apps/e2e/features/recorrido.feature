@@ -4,6 +4,10 @@ Característica: Recorrido completo en el navegador
   RF-3 (copiar el enlace), RF-7 (tirar hacia abajo o botón "Girar") y RF-10 (confeti,
   vibración y resultado anunciado).
 
+  Escenario: Las páginas son estáticas y solo la API ejecuta el Worker
+    Entonces las páginas "/, /nuevo, /e, /admin" se sirven sin pasar por el Worker
+    Y "/api/health" la responde el Worker
+
   Escenario: El organizador copia el enlace del evento
     Dado que Ana crea el evento "Navidad" con "Ana, Beto, Carla, Dani"
     Cuando Ana copia el enlace

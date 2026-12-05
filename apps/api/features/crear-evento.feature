@@ -23,3 +23,8 @@ Característica: Crear un evento
     Entonces la respuesta es 200
     Y ve a los participantes "Ana, Beto, Carla" libres
     Y la respuesta no contiene asignaciones
+
+  Escenario: Las respuestas de la API vienen del Worker y no se guardan en caché
+    Cuando "Ana" consulta el estado de la API
+    Entonces la respuesta es 200
+    Y la respuesta la dio el Worker sin caché
