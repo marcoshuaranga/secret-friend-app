@@ -137,8 +137,8 @@ Custom element `<sf-roulette>` con la secuencia de la fase 1.6. Única dependenc
 | 6.1 | Guardar en GitHub solo dos *secrets*: `CLOUDFLARE_API_TOKEN` (Workers Scripts y D1: Edit) y `CLOUDFLARE_ACCOUNT_ID`. La base D1 la crea el workflow (`scripts/ensure-d1.sh`) | Usuario, con pasos en `docs/despliegue.md` |
 | 6.2 | ~~Workflow manual `.github/workflows/deploy.yml`~~ **Hecho**: `pnpm verify`, `wrangler whoami`, crea D1 si falta e inyecta su ID, migraciones remotas, `wrangler deploy`, smoke test | Agente |
 | 6.3 | Primer despliegue; la comprobación de que solo `/api/*` despierta al Worker es automática (`scripts/smoke.sh`, encabezado `X-Secret-Friend`) y tiene escenario e2e | Usuario lanza el workflow |
-| 6.4 | Cron Trigger diario: borra eventos vencidos y dispositivos sin eventos | Agente |
-| 6.5 | `_headers` para los estáticos (`Referrer-Policy: no-referrer`, `X-Content-Type-Options`, `X-Frame-Options`) y CSP con hashes generada por Astro (`security.csp`) | Agente |
+| 6.4 | **Hecho**: Cron Trigger diario: borra eventos vencidos y dispositivos sin eventos | Agente |
+| 6.5 | **Hecho**: `_headers` para los estáticos (`Referrer-Policy: no-referrer`, `X-Content-Type-Options`, `X-Frame-Options`) y CSP con hashes generada por Astro (`security.csp`) | Agente |
 
 ## Fase 7 — Calidad y cierre de v1
 
