@@ -31,10 +31,7 @@ const compile = (text: string): RegExp => {
 };
 
 /** Registers the implementation of a step. `{string}`, `{int}` and `{word}` become arguments. */
-export const step = <A extends unknown[]>(
-  text: string,
-  handler: (...args: [...A, Table]) => unknown,
-): void => {
+export const step = <A extends unknown[]>(text: string, handler: (...args: A) => unknown): void => {
   definitions.push({ pattern: compile(text), handler: handler as unknown as Handler, text });
 };
 
@@ -44,7 +41,7 @@ export const step = <A extends unknown[]>(
  */
 export const personStep = <A extends unknown[]>(
   text: string,
-  handler: (...args: [...A, Table]) => unknown,
+  handler: (...args: A) => unknown,
 ): void => {
   const tokens = text.match(/\{who\}|\{dev\}|\{string\}|\{int\}|\{word\}|\{opt\}/g) ?? [];
   const personTokens = tokens.filter((t) => t === "{who}" || t === "{dev}");

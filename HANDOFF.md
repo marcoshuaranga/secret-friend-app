@@ -37,7 +37,7 @@ La v1 completa de `PLAN.md` está implementada y probada. Solo falta lo que depe
 ```
 apps/api/           Worker Hono con toda la API (PLAN §2), D1 + Drizzle, cron de limpieza, 27 escenarios
 apps/web/           Astro estático: inicio/Mis eventos, crear, elegir nombre, ruleta, resultado, panel, 404
-apps/e2e/           escenarios de punta a punta (Vitest + Playwright) contra wrangler dev; el resto del catálogo está `@wip`
+apps/e2e/           escenarios de punta a punta (Vitest + Playwright) contra wrangler dev
 packages/core/      sorteo, reglas de reclamo, límite de contraseña, vencimiento y tira de la ruleta (22 escenarios)
 packages/contract/  esquemas Zod Mini y tipos de respuesta compartidos por API y web (13 escenarios)
 docs/despliegue.md  pasos para Cloudflare y GitHub

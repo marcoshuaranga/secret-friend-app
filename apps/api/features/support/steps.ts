@@ -103,10 +103,13 @@ defineSteps((keywords) => {
       expect(response.status).toBe(201);
     },
   );
-  step("{string} creates an event with {int} participants", async (device: string, count: number) => {
-    const names = Array.from({ length: count }, (_, i) => `Persona ${i + 1}`).join(",");
-    await createEvent(world(), device, "Grupo grande", names);
-  });
+  step(
+    "{string} creates an event with {int} participants",
+    async (device: string, count: number) => {
+      const names = Array.from({ length: count }, (_, i) => `Persona ${i + 1}`).join(",");
+      await createEvent(world(), device, "Grupo grande", names);
+    },
+  );
   step(
     "{string} tries to create the event {string} with participants {string}",
     async (device: string, name: string, participants: string) => {

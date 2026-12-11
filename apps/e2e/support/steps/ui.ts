@@ -30,7 +30,9 @@ const formatDate = (iso: string): string =>
 const organizerPhone = (): string => (world().notes.get("organizerPhone") as string) ?? ORGANIZER;
 
 const resolve = (person: string): string =>
-  person === ORGANIZER ? organizerPhone() : ((world().notes.get(`phoneOf:${person}`) as string) ?? person);
+  person === ORGANIZER
+    ? organizerPhone()
+    : ((world().notes.get(`phoneOf:${person}`) as string) ?? person);
 
 const phone = async (person: string): Promise<Device> => world().device(resolve(person));
 
@@ -477,8 +479,10 @@ export const registerUiSteps = (): void => {
   });
   personStep("{who} has turned the roulette sound on", async (person: string) => {
     const page = await onEvent(person);
+    await page.evaluate(() => customElements.whenDefined("sf-roulette"));
+    await page.locator("[data-sound]").scrollIntoViewIfNeeded();
     await page.locator("[data-sound]").click();
-    expect(await page.locator("[data-sound]").getAttribute("aria-pressed")).toBe("true");
+    await expect.poll(() => page.locator("[data-sound]").getAttribute("aria-pressed")).toBe("true");
   });
   personStep(
     "{who} opens the roulette of another event on the same device",
