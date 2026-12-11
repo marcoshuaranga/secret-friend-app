@@ -243,8 +243,10 @@ import Layout from "@/layouts/Layout.astro";
 
   const confirmInput = $<HTMLInputElement>("#delete-confirm");
   confirmInput.addEventListener("input", () => {
-    $<HTMLButtonElement>("#delete-button").disabled =
-      confirmInput.value.trim() !== $("#panel-name").textContent;
+    const blocked = confirmInput.value.trim() !== $("#panel-name").textContent;
+    const button = $<HTMLButtonElement>("#delete-button");
+    button.disabled = blocked;
+    button.toggleAttribute("data-disabled", blocked);
   });
   $<HTMLFormElement>("#delete").addEventListener("submit", async (e) => {
     e.preventDefault();

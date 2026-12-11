@@ -193,7 +193,8 @@ export const registerRestSteps = (): void => {
       const { page } = await phone(ORGANIZER);
       await page.locator("#panel").waitFor();
       await page.fill("#delete-confirm", name);
-      await page.press("#delete-confirm", "Enter");
+      await page.locator("#delete-button").scrollIntoViewIfNeeded();
+      await page.locator("#delete-button").click();
       await page.waitForURL((url) => url.pathname === "/");
     },
   );
