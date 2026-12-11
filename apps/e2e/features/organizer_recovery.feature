@@ -1,4 +1,4 @@
-@wip @RF-21
+@RF-21
 Feature: Recover the organizer access
   As an organizer who lost the device or its data
   I want to get back into the organizer panel with my password

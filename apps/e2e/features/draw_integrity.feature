@@ -1,4 +1,4 @@
-@wip @api
+@api
 Feature: Fair and fixed draw
   As a group of friends
   We want the draw to be valid, fair and final

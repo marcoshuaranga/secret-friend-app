@@ -9,3 +9,5 @@ import { closeBrowser } from "./browser.ts";
 setVitestCucumberConfiguration({ ...getVitestCucumberConfiguration(), excludeTags: ["wip"] });
 
 afterAll(closeBrowser);
+
+import "./steps/index.ts";

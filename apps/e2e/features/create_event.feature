@@ -1,4 +1,3 @@
-@wip
 Feature: Create an event
   As an organizer
   I want to create a secret friend event with the names of my group

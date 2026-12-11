@@ -1,4 +1,4 @@
-@wip @RF-20 @ui
+@RF-20 @ui
 Feature: See my events on this device
   As a participant or organizer
   I want the home page to list the events of this device

@@ -25,6 +25,10 @@ import Layout from "@/layouts/Layout.astro";
       <p class="text-sm text-muted-foreground">{t.pickHint}</p>
     </div>
     <ul id="names" class="grid grid-cols-2 gap-2"></ul>
+    <p id="taken-hint" class="text-sm text-muted-foreground" hidden>
+      ¿Tu nombre aparece como tomado? Otro navegador cuenta como otro dispositivo: pídele al
+      organizador que lo libere.
+    </p>
     <p id="pick-error" class="rounded-lg bg-error/10 p-3 text-sm text-error" role="alert" hidden></p>
   </section>
 
@@ -182,6 +186,7 @@ import Layout from "@/layouts/Layout.astro";
         return el("li", {}, [button]);
       }),
     );
+    show($("#taken-hint"), event.participants.some((p) => p.taken));
     only("#pick");
   };
 

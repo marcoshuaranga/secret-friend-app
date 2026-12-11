@@ -1,4 +1,3 @@
-@wip
 Feature: Handle unusable event links
   As a participant
   I want a clear message when the link cannot be used

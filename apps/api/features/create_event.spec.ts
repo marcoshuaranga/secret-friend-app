@@ -5,6 +5,7 @@ const feature = await loadFeature("features/create_event.feature");
 describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
   AfterEachScenario(resetScenario);
   Scenario("The organizer creates an event and becomes its administrator", () => {});
+  Scenario("The largest allowed group of 50 participants is accepted", () => {});
   Scenario("An event with repeated names is rejected", () => {});
   Scenario("An event without an organizer password is rejected", () => {});
   Scenario("Public event data reveals no assignments", () => {});

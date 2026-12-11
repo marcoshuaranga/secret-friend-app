@@ -1,4 +1,4 @@
-@wip @ui @RF-10
+@ui @RF-10
 Feature: See my secret friend
   As a participant
   I want to see my secret friend together with the exchange details

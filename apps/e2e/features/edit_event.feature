@@ -1,4 +1,4 @@
-@wip @RF-19
+@RF-19
 Feature: Edit or delete the event
   As an organizer
   I want to fix the event details or remove the event

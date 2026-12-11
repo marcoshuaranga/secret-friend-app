@@ -1,4 +1,4 @@
-@wip @privacy
+@privacy
 Feature: Keep every assignment private
   As a participant
   I want nobody else to be able to see who I give a gift to

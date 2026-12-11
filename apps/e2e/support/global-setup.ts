@@ -36,6 +36,7 @@ const waitForHealth = async (): Promise<void> => {
 export const setup = async (): Promise<void> => {
   if (externalServer) return waitForHealth();
   state = await mkdtemp(join(tmpdir(), "sf-e2e-"));
+  process.env.E2E_STATE = state;
   await wrangler(["d1", "migrations", "apply", "DB", "--local", "--persist-to", state]);
   server = spawn(
     "pnpm",

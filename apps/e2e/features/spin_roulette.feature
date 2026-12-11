@@ -1,4 +1,4 @@
-@wip @ui
+@ui
 Feature: Spin the roulette
   As a participant
   I want to spin a casino roulette to discover my secret friend

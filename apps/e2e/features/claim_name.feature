@@ -1,4 +1,3 @@
-@wip
 Feature: Pick my own name
   As a participant
   I want to pick my own name from the event list

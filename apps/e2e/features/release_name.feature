@@ -1,4 +1,4 @@
-@wip @RF-18
+@RF-18
 Feature: Release a claimed name
   As an organizer
   I want to release a name that was picked by mistake or from a lost device

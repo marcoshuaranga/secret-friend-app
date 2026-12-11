@@ -14,6 +14,13 @@ export interface NewEvent {
 }
 
 /** Acceso a D1. Cada función recibe primero la base (currying) y no conoce HTTP. */
+/** D1 admite como máximo 100 parámetros por sentencia: se insertan filas en lotes pequeños. */
+const ROWS_PER_INSERT = 30;
+const chunks = <T>(rows: readonly T[]): T[][] =>
+  Array.from({ length: Math.ceil(rows.length / ROWS_PER_INSERT) }, (_, i) =>
+    rows.slice(i * ROWS_PER_INSERT, (i + 1) * ROWS_PER_INSERT),
+  );
+
 export const crearRepo = (db: Db) => {
   const liveEvent = (now: number) => gt(events.expiresAt, now);
 
@@ -48,22 +55,21 @@ export const crearRepo = (db: Db) => {
     createEvent: async (input: NewEvent): Promise<void> => {
       const idByName = new Map(input.participants.map((p) => [p.name, p.id]));
       const id = (name: string): string => idByName.get(name) ?? "";
-      await db.batch([
+      const [first, ...rest] = [
         db.insert(events).values(input.event),
-        db
-          .insert(participants)
-          .values(
-            input.participants.map((p) => ({ id: p.id, eventId: input.event.id, name: p.name })),
-          ),
-        db.insert(assignments).values(
+        ...chunks(
+          input.participants.map((p) => ({ id: p.id, eventId: input.event.id, name: p.name })),
+        ).map((rows) => db.insert(participants).values(rows)),
+        ...chunks(
           input.assignments.map((a) => ({
             eventId: input.event.id,
             giverId: id(a.giver),
             receiverId: id(a.receiver),
           })),
-        ),
+        ).map((rows) => db.insert(assignments).values(rows)),
         db.insert(eventAdmins).values({ eventId: input.event.id, deviceId: input.adminDeviceId }),
-      ]);
+      ];
+      await db.batch([first, ...rest]);
     },
 
     listParticipants: (eventId: string): Promise<ParticipantRow[]> =>

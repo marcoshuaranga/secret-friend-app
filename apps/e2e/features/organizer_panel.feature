@@ -1,4 +1,4 @@
-@wip @RF-17
+@RF-17
 Feature: Follow the event from the organizer panel
   As an organizer
   I want to see who has already picked their name and who has seen their secret friend

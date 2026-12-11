@@ -34,7 +34,7 @@ export const closeBrowser = async (): Promise<void> => {
  * roulette goes through, so scenarios can assert on them without real hardware.
  */
 const instrumentation = `(() => {
-  const e2e = { vibrations: [], shares: [], rouletteStates: [] };
+  const e2e = { vibrations: [], shares: [], rouletteStates: [], audio: [] };
   Object.defineProperty(window, "__e2e", { value: e2e });
   Object.defineProperty(Navigator.prototype, "vibrate", {
     configurable: true, writable: true,
@@ -47,10 +47,15 @@ const instrumentation = `(() => {
   Object.defineProperty(Navigator.prototype, "canShare", {
     configurable: true, writable: true, value: () => true,
   });
+  const Audio = window.AudioContext;
+  if (Audio)
+    window.AudioContext = class extends Audio {
+      constructor(...args) { super(...args); e2e.audio.push("context"); }
+    };
   new MutationObserver((records) => {
     for (const record of records) {
       const target = record.target;
-      if (target instanceof Element && target.getAttribute("data-testid") === "roulette")
+      if (target instanceof Element && target.tagName === "SF-ROULETTE")
         e2e.rouletteStates.push(target.getAttribute("data-state"));
     }
   }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-state"] });
@@ -143,6 +148,7 @@ interface Recorded {
   readonly vibrations: readonly unknown[];
   readonly shares: readonly { readonly url?: string }[];
   readonly rouletteStates: readonly (string | null)[];
+  readonly audio: readonly string[];
 }
 
 export const recorded = (page: Page): Promise<Recorded> =>

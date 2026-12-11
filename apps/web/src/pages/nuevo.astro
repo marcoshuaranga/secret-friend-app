@@ -127,6 +127,7 @@ import Layout from "@/layouts/Layout.astro";
   const input = $<HTMLInputElement>("#participant");
 
   let names: readonly string[] = [];
+  let notice = "";
 
   const render = () => {
     const list = $("#participants");
@@ -138,6 +139,7 @@ import Layout from "@/layouts/Layout.astro";
         remove.setAttribute("aria-label", `Quitar a ${name}`);
         remove.addEventListener("click", () => {
           names = names.filter((n) => n !== name);
+          notice = "";
           render();
         });
         return chip;
@@ -159,9 +161,14 @@ import Layout from "@/layouts/Layout.astro";
       return true;
     });
     const repeated = incoming.length - fresh.length;
-    $("[data-error-for=participants]").textContent =
-      repeated > 0 ? "Ese nombre ya está en la lista. Diferéncialo, por ejemplo «Ana R.»." : "";
-    names = [...names, ...fresh].slice(0, 50);
+    notice =
+      raw.length > 0 && incoming.length === 0
+        ? "Cada participante necesita un nombre."
+        : repeated > 0
+          ? "Ese nombre ya está en la lista. Diferéncialo, por ejemplo «Ana R.»."
+          : "";
+    $("[data-error-for=participants]").textContent = notice;
+    names = [...names, ...fresh];
     input.value = "";
     render();
   };
@@ -199,8 +206,13 @@ import Layout from "@/layouts/Layout.astro";
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const blank = input.value.length > 0 && !input.value.trim();
     if (input.value.trim()) addNames(input.value);
     clearErrors();
+    if (blank) {
+      $("[data-error-for=participants]").textContent = "Cada participante necesita un nombre.";
+      return;
+    }
     const data = new FormData(form);
     const optional = (key: string) => String(data.get(key) ?? "").trim() || undefined;
     const candidate = {
@@ -214,9 +226,13 @@ import Layout from "@/layouts/Layout.astro";
     if (!parsed.ok) {
       showIssues(
         parsed.error.map((i) =>
-          i.path.startsWith("participants") && names.length < 3
+          i.path.startsWith("participants") && notice
+            ? { ...i, message: notice }
+            : i.path.startsWith("participants") && names.length < 3
             ? { ...i, message: "Agrega al menos 3 participantes." }
-            : i,
+            : i.path.startsWith("participants") && names.length > 50
+              ? { ...i, message: "Como máximo puede haber 50 participantes." }
+              : i,
         ),
       );
       return;

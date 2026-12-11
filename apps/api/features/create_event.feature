@@ -10,6 +10,10 @@ Feature: Create an event through the API
     And the event link is long and unguessable
     And "Ana" is an administrator of "Navidad"
 
+  Scenario: The largest allowed group of 50 participants is accepted
+    When "Ana" creates an event with 50 participants
+    Then the response is 201
+
   Scenario: An event with repeated names is rejected
     When "Ana" tries to create the event "Navidad" with participants "Ana, Beto, ana"
     Then the response is 400 with the error "INVALID_INPUT"
