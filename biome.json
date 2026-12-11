@@ -70,7 +70,7 @@
       }
     },
     {
-      "includes": ["e2e/**"],
+      "includes": ["apps/e2e/**"],
       "linter": {
         "rules": {
           "performance": {

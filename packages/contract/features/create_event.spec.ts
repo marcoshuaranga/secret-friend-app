@@ -13,12 +13,14 @@ type Outcome = Result<CreateEventInput, readonly ValidationIssue[]>;
 interface Input {
   readonly name: string;
   readonly participants: readonly string[];
+  readonly password: string;
   readonly date?: string;
   readonly budget?: string;
 }
 
 const feature = await loadFeature("features/create_event.feature");
 const parseCreateEvent = parseWith(createEventSchema);
+const PASSWORD = "secreto123";
 const split = (list: string): readonly string[] => list.split(",");
 
 let input: Input | null = null;
@@ -37,15 +39,20 @@ const failure = (): readonly ValidationIssue[] => {
 const withCount = (count: number): Input => ({
   name: "Navidad",
   participants: Array.from({ length: count }, (_, i) => `P${i + 1}`),
+  password: PASSWORD,
 });
 
 defineSteps(({ Given, When, Then, And }) => {
   Given("an event named {string} with participants {string}", (_, name: string, list: string) => {
-    input = { name, participants: split(list) };
+    input = { name, participants: split(list), password: PASSWORD };
   });
   And("the date {string} and the budget {string}", (_, date: string, budget: string) => {
     if (!input) throw new Error("no event input");
     input = { ...input, date, budget };
+  });
+  And("the password {string}", (_, password: string) => {
+    if (!input) throw new Error("no event input");
+    input = { ...input, password };
   });
   When("the input is validated", () => {
     outcome = parseCreateEvent(input);
@@ -96,6 +103,8 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
   );
 
   Scenario("Repeated names are rejected regardless of letter case", () => {});
+  Scenario("Repeated names are rejected regardless of accents", () => {});
+  Scenario("A short organizer password is rejected", () => {});
   Scenario("An empty participant name is rejected", () => {});
   Scenario("An event without a name is rejected", () => {});
   Scenario("A date in the wrong format is rejected", () => {});

@@ -2,6 +2,8 @@
 
 Plan de construcción de la aplicación completa. El **qué** está en [`PRD.md`](./PRD.md) y el **cómo** en [`AGENTS.md`](./AGENTS.md); este archivo ordena el trabajo en fases y define cuándo cada una está terminada.
 
+> **Estado (2026-11-21): fases 0 a 7 implementadas y en verde** (`pnpm verify`, `pnpm test:e2e` y CI). Pendiente solo lo que requiere al usuario: crear los dos secrets (6.1), lanzar el workflow Deploy (6.3) y la prueba real con amigos (fase 7).
+>
 > Todo se trabaja en `main` (trunk-based). Cada tarea termina con `pnpm verify` en verde y un commit pequeño. Las fases se entregan en orden porque cada una se apoya en la anterior. Dentro de una fase, primero el escenario Gherkin y después el código.
 
 ## Decisiones cerradas (2026-11-21)
@@ -17,7 +19,7 @@ No quedan preguntas abiertas. Cualquier cambio sobre esto se registra primero en
 | Recuperar la administración | Contraseña del organizador, definida al crear el evento |
 | Vencimiento | 90 días; el evento y sus datos se borran |
 | Idioma | Solo español en v1, con los textos centralizados para traducir después |
-| Pruebas | Gherkin en inglés con Vitest (`@amiceli/vitest-cucumber`) en todo el repo; end to end con Playwright (UI y API) en `e2e/` |
+| Pruebas | Gherkin en inglés con Vitest (`@amiceli/vitest-cucumber`) en todo el repo; end to end con Playwright (UI y API) en `apps/e2e/` |
 | Despliegue | Workflow **manual** de GitHub Actions (`workflow_dispatch`) que aplica migraciones y ejecuta `wrangler deploy` |
 | Dominio | `*.workers.dev` gratuito |
 | Exclusiones de parejas | v2 |
@@ -95,7 +97,7 @@ Errores `{ error: "<CODIGO>" }`: `INVALID_INPUT` (con `issues`), `NOT_FOUND` (ta
 
 ### Escenarios Gherkin
 
-Definidos en `e2e/features` (marcados `@wip`; cada fase quita `@wip` de lo que implementa): `create_event`, `share_event_link`, `claim_name` (incluye "tomado por otro dispositivo" y "un nombre por dispositivo"), `spin_roulette`, `reveal_result`, `draw_integrity`, `privacy` (incluye "nadie ve el resultado de otro"), `my_events`, `organizer_panel`, `release_name`, `edit_event`, `organizer_recovery` (huella coincidente sin contraseña no da acceso; bloqueo tras 5 fallos) y `event_link_errors` (incluye el vencimiento).
+Definidos en `apps/e2e/features` (marcados `@wip`; cada fase quita `@wip` de lo que implementa): `create_event`, `share_event_link`, `claim_name` (incluye "tomado por otro dispositivo" y "un nombre por dispositivo"), `spin_roulette`, `reveal_result`, `draw_integrity`, `privacy` (incluye "nadie ve el resultado de otro"), `my_events`, `organizer_panel`, `release_name`, `edit_event`, `organizer_recovery` (huella coincidente sin contraseña no da acceso; bloqueo tras 5 fallos) y `event_link_errors` (incluye el vencimiento).
 
 ## Fase 3 — Interfaz base (`apps/web`)
 
@@ -132,18 +134,20 @@ Custom element `<sf-roulette>` con la secuencia de la fase 1.6. Única dependenc
 
 | # | Tarea | Quién |
 |---|---|---|
-| 6.1 | Crear la base D1 `secret-friend` en el panel de Cloudflare y guardar en GitHub: *secrets* `CLOUDFLARE_API_TOKEN` (permisos Workers Scripts y D1: edición) y `CLOUDFLARE_ACCOUNT_ID`; *variable* `D1_DATABASE_ID` | Usuario, con pasos que dejo escritos en `docs/despliegue.md` |
-| 6.2 | Workflow manual `.github/workflows/deploy.yml` (`workflow_dispatch`): `pnpm verify`, sustituye `database_id`, `wrangler d1 migrations apply DB --remote`, `wrangler deploy` | Agente |
-| 6.3 | Primer despliegue y comprobación de que solo `/api/*` despierta al Worker | Usuario lanza, agente verifica |
-| 6.4 | Cron Trigger diario: borra eventos vencidos y dispositivos sin eventos | Agente |
-| 6.5 | `_headers` para los estáticos: CSP sin scripts externos, `Referrer-Policy: no-referrer`, `X-Content-Type-Options` | Agente |
+| 6.1 | Guardar en GitHub solo dos *secrets*: `CLOUDFLARE_API_TOKEN` (Workers Scripts y D1: Edit) y `CLOUDFLARE_ACCOUNT_ID`. La base D1 la crea el workflow (`scripts/ensure-d1.sh`) | Usuario, con pasos en `docs/despliegue.md` |
+| 6.2 | ~~Workflow manual `.github/workflows/deploy.yml`~~ **Hecho**: `pnpm verify`, `wrangler whoami`, crea D1 si falta e inyecta su ID, migraciones remotas, `wrangler deploy`, smoke test | Agente |
+| 6.3 | Primer despliegue; la comprobación de que solo `/api/*` despierta al Worker es automática (`scripts/smoke.sh`, encabezado `X-Secret-Friend`) y tiene escenario e2e | Usuario lanza el workflow |
+| 6.4 | **Hecho**: Cron Trigger diario: borra eventos vencidos y dispositivos sin eventos | Agente |
+| 6.5 | **Hecho**: `_headers` para los estáticos (`Referrer-Policy: no-referrer`, `X-Content-Type-Options`, `X-Frame-Options`) y CSP con hashes generada por Astro (`security.csp`) | Agente |
 
 ## Fase 7 — Calidad y cierre de v1
 
 - Escenarios de UI con Playwright: crear, compartir, elegir nombre en dos contextos de navegador, girar una vez, revisitar y comprobar que la ruleta ya no aparece, liberar desde el panel, recuperar la administración con contraseña.
 - Accesibilidad: foco visible, etiquetas, contraste, resultado anunciado con `aria-live`.
 - Rendimiento: < 2 s en 4G simulado, JS por página < 30 KB comprimido.
-- Prueba real con un grupo de amigos.
+- Prueba real con un grupo de amigos (usuario).
+
+Resultados medidos en local: carga < 0,8 s en 4G simulado (150 ms RTT, 1,6 Mbps); ~20 KB de JS comprimido en todo el sitio; sin controles sin nombre accesible; modo oscuro y movimiento reducido revisados con capturas.
 
 ## Riesgos
 

@@ -39,18 +39,18 @@ Consecuencias de diseño:
 
 ```
 apps/
-  api/   Worker con Hono y Drizzle (build con esbuild)
+  api/   Worker con Hono y Drizzle (wrangler empaqueta desde src/index.ts)
   web/   Astro estático (todo .astro, sin frameworks de UI) + Tailwind + Starwind UI
+  e2e/   escenarios Gherkin de la UI con Vitest + Playwright contra `wrangler dev`
 packages/
-  core/      núcleo puro del dominio (sorteo) + escenarios Gherkin de dominio (`features/`)
+  core/      núcleo puro del dominio (sorteo, reglas, tira de la ruleta) + escenarios Gherkin
   contract/  contrato de la API: esquemas Zod Mini compartidos por api y web + escenarios Gherkin
-e2e/         escenarios Gherkin end to end (`features/`) + arnés Vitest/Playwright (`support/`, `specs/`)
 ```
 
-- `packages/core`: TypeScript puro, sin dependencias de runtime. Se ejecuta directamente con Node 26 (type stripping; imports relativos con extensión `.ts`, sin `enum` ni parameter properties). El Worker lo consumirá como dependencia del workspace.
+- `packages/core`: TypeScript puro, sin dependencias de runtime. Se ejecuta directamente con Node 26 (type stripping; imports relativos con extensión `.ts`, sin `enum` ni parameter properties). El Worker y la web lo consumen como dependencia del workspace.
 - `packages/contract`: única fuente de los esquemas de entrada de la API (`createEventSchema`, `claimSchema`, `eventTokenSchema`) y de sus tipos (`z.infer`). Reutiliza los límites de `core` (3–50 participantes). Expone `parseWith(schema)(entrada)`, que devuelve un `Result` en lugar de lanzar. El API valida con él en el borde y el frontend puede importar los mismos tipos.
-- `apps/api/migrations`: migraciones SQL generadas con `drizzle-kit generate`; `apps/api/wrangler.jsonc` define el Worker, los assets (`../web/dist`, con `run_worker_first` solo para `/api/*`) y el binding D1 `DB`. El `database_id` es un marcador: reemplazar al crear la base de datos.
-- Pruebas: `pnpm test` (Vitest: dominio de `core` y `contract` + convenciones de los features e2e) y `pnpm test:e2e` (suite end to end, requiere la app corriendo). Estado: sorteo (RF-11, RF-12) y validación de la creación de eventos (RF-1) cubiertos; los 13 features end to end (`e2e/features`) están definidos según el PRD v0.7 y marcados `@wip`: sus pasos se implementan con cada fase del plan.
+- `apps/api/migrations`: migraciones SQL generadas con `drizzle-kit generate`; `apps/api/wrangler.jsonc` define el Worker, los assets (`../web/dist`, con `run_worker_first` solo para `/api/*`) y el binding D1 `DB`. El `database_id` es un marcador que `scripts/ensure-d1.sh` reemplaza al desplegar. Un Cron Trigger diario ejecuta la limpieza. `pnpm --filter @secret-friend/api dev` levanta todo en local (antes: `pnpm build` y `db:migrate:local`).
+- Pruebas: `pnpm test` (Gherkin con Vitest: núcleo, contrato, API y convenciones de los `.feature`) y `pnpm test:e2e` (compila la web, levanta `wrangler dev` con un D1 temporal y recorre la UI con Playwright en un teléfono simulado; en local, `PLAYWRIGHT_CHROMIUM_PATH` permite usar un Chromium ya instalado). CI ejecuta ambos. Las pruebas de la API usan `app.request()` contra un D1 local de `getPlatformProxy()` de wrangler (`apps/api/features/support/world.ts`); cada nombre de dispositivo en los escenarios es un tarro de cookies distinto.
 
 - **pnpm workspaces** (`apps/*`, `packages/*`). Los scripts de la raíz (`build`, `typecheck`, `check`) recorren todos los paquetes.
 - **Biome** vive en la raíz y cubre todo el repo (excepto Markdown, que se edita a mano).
@@ -59,7 +59,7 @@ e2e/         escenarios Gherkin end to end (`features/`) + arnés Vitest/Playwri
 
 - **Regla: usar las últimas versiones estables de todos los paquetes** (`pnpm up --latest -r`), salvo excepciones documentadas aquí.
 - **Node 26** (`.nvmrc`, `engines`) y **pnpm 12**.
-- pnpm 12 bloquea por defecto los scripts de instalación: solo se aprueban los necesarios en `allowBuilds` de `pnpm-workspace.yaml` (hoy, `esbuild`). Respetar también su política de antigüedad mínima de paquetes (cadena de suministro).
+- pnpm 12 bloquea por defecto los scripts de instalación: solo se aprueban los necesarios en `allowBuilds` de `pnpm-workspace.yaml` (hoy, `esbuild` y `workerd`). Respetar también su política de antigüedad mínima de paquetes (cadena de suministro).
 - **Excepción**: `apps/web` desactiva `exactOptionalPropertyTypes` porque el código generado por Starwind no lo cumple; el resto de `strictest` sigue activo. El código vendorizado de Starwind (`src/components/starwind`, `starwind.css`) se excluye de Biome.
 - **Excepción**: `apps/web` usa **TypeScript 6** porque `astro check` aún no soporta TypeScript 7. `apps/api`, `packages/core` y `packages/contract` usan TypeScript 7. Revisar al actualizar Astro.
 
@@ -68,7 +68,7 @@ e2e/         escenarios Gherkin end to end (`features/`) + arnés Vitest/Playwri
 ### Backend
 - TypeScript en modo `strict` (con `noUncheckedIndexedAccess` y `exactOptionalPropertyTypes`).
 - **Hono** (rutas), **Drizzle** (ORM sobre D1), **Zod Mini** (validación y tipos en runtime).
-- **esbuild** para empaquetar el Worker.
+- **wrangler** empaqueta el Worker; `pnpm build` ejecuta `wrangler deploy --dry-run` para validar el paquete sin desplegar. Los imports usan extensión `.ts` para que las pruebas corran con Node sin compilar.
 - **Biome** para lint y formato.
 - **Validación: solo `zod/mini`** (API funcional y tree-shakable, bundle pequeño para el Worker y el navegador). Se usa `import * as z from "zod/mini"` y `z.safeParse(schema, dato)`; los límites se expresan con `.check(z.minLength(…), z.maxLength(…), z.regex(…), z.refine(…))` y los opcionales con `z.optional(…)`. **Prohibido** importar `zod`, `zod/v4` o `zod/v3`: Biome lo bloquea con `noRestrictedImports`. Los esquemas viven únicamente en `packages/contract`.
 
@@ -77,17 +77,15 @@ e2e/         escenarios Gherkin end to end (`features/`) + arnés Vitest/Playwri
 - **Todo Astro, sin islas**: no se usa ningún framework de UI. Está prohibido añadir directivas `client:*` o integraciones de frameworks de componentes. La interactividad se escribe con `<script>` (TypeScript) en componentes `.astro` y **custom elements** (Web Components) para piezas reutilizables como la ruleta y el selector de nombre. Los datos del servidor llegan por atributos `data-*`; el estado compartido, si hace falta, con Nano Stores.
 - Iconos SVG: los que trae Starwind (`@tabler/icons`), renderizados como SVG sin JS.
 - **Biome** para lint y formato.
-- Animación de la ruleta en CSS/JS propio; confeti con una librería ligera (p. ej. `canvas-confetti`).
+- Animación de la ruleta en CSS/JS propio (`src/components/Roulette.astro`, custom element `<sf-roulette>`); confeti con `canvas-confetti` **sin Web Worker** (`useWorker: false`), porque la CSP solo permite scripts propios.
+- **CSP**: `security.csp` de Astro genera los hashes de scripts y estilos en el build. No usar `<script is:inline>` con URLs externas ni atributos `style` en HTML; los estilos aplicados desde JS (`element.style`) sí están permitidos.
+- Páginas: `/` (Mis eventos y recuperación), `/nuevo`, `/e?t=`, `/admin?t=`. `build.format: "file"` evita la redirección de `/e` a `/e/`. Los textos viven en `src/i18n/es.ts`.
 
 ### Pruebas (BDD)
-- **Gherkin en inglés**, ejecutado con **Vitest** + **`@amiceli/vitest-cucumber`** en todo el repo (un solo runner). Cada `.feature` tiene un `*.spec.ts` que lo carga con `loadFeature` y lo implementa con `describeFeature`; la librería falla si falta un escenario o un paso.
-- **Dominio** (`packages/core`, `packages/contract`): escenarios sin navegador ni E/S, etiquetados `@domain`.
-- **End to end** (`e2e/`): contra la app corriendo (Worker + assets, p. ej. `wrangler dev`), nunca contra funciones internas. URL en `E2E_BASE_URL` (por defecto `http://localhost:8787`); si la versión de Playwright no coincide con el Chromium instalado, usar `E2E_CHROMIUM_PATH`.
-  - `@ui`: Chromium con viewport de móvil (`support/browser.ts`). **Cada persona del escenario es un dispositivo**: un `BrowserContext` aislado con su propia cookie `sf_device`, lo que permite probar "otro dispositivo", "otro navegador", identidad recordada y movimiento reducido. El navegador se instrumenta: se registran `navigator.vibrate`, `navigator.share` y los estados de la ruleta, y el swipe es un gesto táctil real (CDP).
-  - `@api`: `APIRequestContext` de Playwright contra el mismo Worker, también un contexto (cookie) por dispositivo: privacidad, concurrencia de reclamos, permisos de administración, bloqueo de intentos e integridad del sorteo.
-  - Vencimiento y bloqueo por tiempo necesitan un **reloj de pruebas** inyectable en el Worker, activo solo en el entorno de pruebas; se define al implementar esos pasos.
-- **Etiquetas** (las valida `e2e/specs/feature-conventions.spec.ts`): al menos un requisito (`@RF-n`, `@privacy`, `@a11y`, `@retention`) y exactamente una capa (`@ui` o `@api`). Otras: `@smoke` (camino feliz mínimo) y `@wip` (definido pero con pasos aún sin implementar: Vitest lo excluye y un feature `@wip` puede no tener spec todavía; al implementarlo se quita `@wip`).
-- **Estilo Gherkin**: declarativo (comportamiento, no clics ni selectores), presente y tercera persona, `Given` como estado previo, un `When` por escenario, `Rule` para agrupar reglas de negocio (al final del archivo, porque todo lo que sigue a un `Rule` le pertenece), `Scenario Outline` + `Examples` para variantes del mismo resultado, y personas con nombre (Ana, Beto, Carla, Diego). Los textos de la UI están en español: los escenarios `@ui` describen el mensaje por su sentido y los `@api` usan los códigos de error de la sección 6.
+- **Gherkin en inglés** ejecutado con **Vitest** (`@amiceli/vitest-cucumber`); los escenarios viven en archivos `.feature` y describen comportamiento (crear evento, elegir nombre, girar la ruleta, nadie se toca a sí mismo).
+- Escenarios de UI con Playwright (`apps/e2e`, un contexto de navegador por persona); escenarios de sorteo y API directamente contra la app Hono, sin navegador.
+- Etiquetas: al menos una de requisito (`@RF-n`, `@privacy`, `@a11y`, `@retention`, `@assumption`, `@cost`), exactamente una de capa (`@ui`, `@api`, `@domain`) y `@wip` para features definidos cuyos pasos aún no se implementan (Vitest los excluye). `apps/e2e/specs/feature-conventions.spec.ts` lo verifica en todos los `.feature` y exige un `*.spec.ts` para los que no son `@wip`.
+- Las definiciones de pasos viven junto a cada feature (`features/support/steps.ts`) y cada `*.spec.ts` solo enlaza el feature; los pasos globales se registran con `defineSteps`.
 - Todo cambio de comportamiento parte de un escenario Gherkin que referencie el requisito del PRD (RF-n).
 
 ## 4. Lineamientos de código
@@ -140,7 +138,9 @@ Errores como `{ error: "<CODIGO>" }`: `INVALID_INPUT` (con `issues: [{ path, mes
 
 ### Despliegue
 
-- Workflow manual `.github/workflows/deploy.yml` (`workflow_dispatch`): `pnpm verify`, sustituye el `database_id` desde la variable `D1_DATABASE_ID`, aplica migraciones remotas y ejecuta `wrangler deploy`. Usa los *secrets* `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, configurados por el usuario en GitHub. El repositorio no guarda identificadores de la cuenta.
+- Workflow manual `.github/workflows/deploy.yml` (`workflow_dispatch`), **todo por código**: `pnpm verify`, `wrangler whoami`, `apps/api/scripts/ensure-d1.sh` (crea la base D1 si falta y escribe su ID en `wrangler.jsonc` solo durante la ejecución), migraciones remotas, `wrangler deploy` y `apps/api/scripts/smoke.sh` contra la URL publicada.
+- El usuario solo configura **dos secrets** en GitHub: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit y D1: Edit) y `CLOUDFLARE_ACCOUNT_ID`. Ninguna variable ni recurso manual. El repositorio no guarda identificadores de la cuenta. Pasos en `docs/despliegue.md`.
+- Toda respuesta de la API lleva `X-Secret-Friend: api`; las páginas estáticas no. El smoke test y el escenario e2e lo usan para comprobar que solo `/api/*` ejecuta el Worker.
 - Dominio: `*.workers.dev`. Un Cron Trigger diario borra eventos vencidos y dispositivos sin eventos.
 
 ## 7. Sorteo y ruleta
