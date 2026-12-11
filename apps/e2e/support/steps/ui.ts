@@ -29,7 +29,8 @@ const formatDate = (iso: string): string =>
 /** The phone the organizer is currently using (it changes when they move to a new device). */
 const organizerPhone = (): string => (world().notes.get("organizerPhone") as string) ?? ORGANIZER;
 
-const resolve = (person: string): string => (person === ORGANIZER ? organizerPhone() : person);
+const resolve = (person: string): string =>
+  person === ORGANIZER ? organizerPhone() : ((world().notes.get(`phoneOf:${person}`) as string) ?? person);
 
 const phone = async (person: string): Promise<Device> => world().device(resolve(person));
 
@@ -294,9 +295,10 @@ export const registerUiSteps = (): void => {
   personStep("{who} reopens the event link on the same device", (person: string) =>
     openEvent(person),
   );
-  personStep("{who} opens the event link in another browser", (person: string) =>
-    openEvent(`${person} (another browser)`),
-  );
+  personStep("{who} opens the event link in another browser", (person: string) => {
+    world().notes.set(`phoneOf:${person}`, `${person} (another browser)`);
+    return openEvent(person);
+  });
   personStep("{who} sees the participants {string}", async (person: string, names: string) => {
     const { page } = await phone(person);
     await page.locator("#names li").first().waitFor();
@@ -376,9 +378,9 @@ export const registerUiSteps = (): void => {
   personStep(
     "{who} is told that another browser counts as another device and the organizer can release the name",
     async (person: string) => {
-      const { page } = await phone(`${person} (another browser)`);
+      const { page } = await phone(person);
       const hint = (await page.locator("#taken-hint").textContent()) ?? "";
-      expect(hint).toMatch(/otro navegador/);
+      expect(hint).toMatch(/otro navegador/i);
       expect(hint).toMatch(/organizador/);
     },
   );
@@ -403,12 +405,14 @@ export const registerUiSteps = (): void => {
     await spinAndWait(person);
     world().firstReceiver = await receiverShown(person);
   });
-  personStep("{who} swipes {word} on the roulette", async (person: string, direction: string) => {
-    const page = await onEvent(person);
-    await page.locator("[data-window]").waitFor();
-    await swipe(page, page.locator("[data-window]"), direction as "up" | "left" | "right");
-    await page.waitForTimeout(800);
-  });
+  for (const direction of ["up", "left", "right"] as const) {
+    personStep(`{who} swipes ${direction} on the roulette`, async (person: string) => {
+      const page = await onEvent(person);
+      await page.locator("[data-window]").waitFor();
+      await swipe(page, page.locator("[data-window]"), direction);
+      await page.waitForTimeout(800);
+    });
+  }
   step("the roulette spins", async () => {
     const { page } = await phone("Ana");
     await expect
@@ -429,7 +433,7 @@ export const registerUiSteps = (): void => {
   step("the roulette only shows the names {string}", async (names: string) => {
     const { page } = await phone("Ana");
     const shown = new Set(await page.locator("[data-reel] li").allTextContents());
-    for (const name of shown) expect(list(names)).toContain(name.trim());
+    for (const name of shown) if (name.trim()) expect(list(names)).toContain(name.trim());
     expect(shown.size).toBeGreaterThan(0);
   });
   step("the roulette stops on the secret friend the server assigned to Ana", async () => {

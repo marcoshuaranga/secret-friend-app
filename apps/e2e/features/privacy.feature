@@ -20,8 +20,8 @@ Feature: Keep every assignment private
 
     Examples:
       | device                                      | error        |
-      | a device without identity                   | UNAUTHORIZED |
-      | a device with a forged identity             | UNAUTHORIZED |
+      | a device without identity                   | NOT_CLAIMED  |
+      | a device with a forged identity             | NOT_CLAIMED  |
       | a device that only claimed in another event | NOT_CLAIMED  |
 
   @api

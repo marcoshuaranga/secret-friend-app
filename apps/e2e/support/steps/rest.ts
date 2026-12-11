@@ -193,7 +193,7 @@ export const registerRestSteps = (): void => {
       const { page } = await phone(ORGANIZER);
       await page.locator("#panel").waitFor();
       await page.fill("#delete-confirm", name);
-      await page.locator("#delete-button").click();
+      await page.press("#delete-confirm", "Enter");
       await page.waitForURL((url) => url.pathname === "/");
     },
   );
@@ -267,6 +267,11 @@ export const registerRestSteps = (): void => {
   personStep("{who} sees the event {string}", async (person: string, name: string) => {
     const { page } = await phone(person);
     await expect.poll(() => page.textContent("#event-name")).toBe(name);
+  });
+  personStep("{string} is still claimed by {dev}", async (name: string, person: string) => {
+    const event = await publicEvent(person);
+    const mine = event.participants.find((p) => p.name === name);
+    expect(event.me?.participantId).toBe(mine?.id);
   });
   personStep("{who} sees no events", async (person: string) => {
     const { page } = await phone(person);
@@ -344,10 +349,6 @@ export const registerRestSteps = (): void => {
   );
   step("the organizer cleared the data of the browser", async () => {
     await world().forget(ORGANIZER);
-  });
-  step("the organizer opens the home page", async () => {
-    const { page } = await phone(ORGANIZER);
-    await page.goto("/");
   });
   step("the organizer is asked whether they organize {string}", async (name: string) => {
     const { page } = await phone(ORGANIZER);

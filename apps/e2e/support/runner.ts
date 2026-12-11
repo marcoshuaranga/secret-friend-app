@@ -46,31 +46,28 @@ export const personStep = <A extends unknown[]>(
   text: string,
   handler: (...args: [...A, Table]) => unknown,
 ): void => {
-  const placeholders = text.match(/\{who\}|\{dev\}/g) ?? [];
-  const variants = placeholders.reduce<
-    readonly { text: string; fixed: readonly (string | null)[] }[]
-  >(
-    (acc, placeholder) =>
-      acc.flatMap((variant) => {
-        const named = placeholder === "{who}" ? "{word}" : "{word}'s device";
-        const literal = placeholder === "{who}" ? "the organizer" : "the organizer's device";
-        return [
-          {
-            text: variant.text.replace(placeholder, named),
-            fixed: [...variant.fixed, null],
-          },
-          {
-            text: variant.text.replace(placeholder, literal),
-            fixed: [...variant.fixed, "organizer"],
-          },
-        ];
-      }),
-    [{ text, fixed: [] }],
-  );
+  const tokens = text.match(/\{who\}|\{dev\}|\{string\}|\{int\}|\{word\}|\{opt\}/g) ?? [];
+  const personTokens = tokens.filter((t) => t === "{who}" || t === "{dev}");
+  let variants: readonly { text: string; fixed: readonly boolean[] }[] = [{ text, fixed: [] }];
+  for (const token of personTokens) {
+    const named = token === "{who}" ? "{word}" : "{word}'s device";
+    const literal = token === "{who}" ? "the organizer" : "the organizer's device";
+    variants = variants.flatMap((variant) => [
+      { text: variant.text.replace(token, named), fixed: [...variant.fixed, false] },
+      { text: variant.text.replace(token, literal), fixed: [...variant.fixed, true] },
+    ]);
+  }
   for (const variant of variants) {
     step(variant.text, (...args: unknown[]) => {
       const supplied = [...args];
-      const merged = variant.fixed.map((fixed) => fixed ?? supplied.shift());
+      let personIndex = 0;
+      const merged = tokens.map((token) =>
+        token === "{who}" || token === "{dev}"
+          ? variant.fixed[personIndex++]
+            ? "organizer"
+            : supplied.shift()
+          : supplied.shift(),
+      );
       return (handler as unknown as Handler)(...([...merged, ...supplied] as never[]));
     });
   }
