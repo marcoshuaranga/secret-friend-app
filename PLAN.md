@@ -143,11 +143,23 @@ Custom element `<sf-roulette>` con la secuencia de la fase 1.6. Única dependenc
 ## Fase 7 — Calidad y cierre de v1
 
 - Escenarios de UI con Playwright: crear, compartir, elegir nombre en dos contextos de navegador, girar una vez, revisitar y comprobar que la ruleta ya no aparece, liberar desde el panel, recuperar la administración con contraseña.
-- Accesibilidad: foco visible, etiquetas, contraste, resultado anunciado con `aria-live`.
+- Accesibilidad: foco visible, etiquetas, contraste, resultado anunciado con `aria-live`. La cobertura automática de UI (modo oscuro, anchos, contraste) se planifica aparte en [`PLAN_UI.md`](./PLAN_UI.md).
 - Rendimiento: < 2 s en 4G simulado, JS por página < 30 KB comprimido.
 - Prueba real con un grupo de amigos (usuario).
 
 Resultados medidos en local: carga < 0,8 s en 4G simulado (150 ms RTT, 1,6 Mbps); ~20 KB de JS comprimido en todo el sitio; sin controles sin nombre accesible; modo oscuro y movimiento reducido revisados con capturas.
+
+### Prueba de estrés (pendiente)
+
+El volumen no pertenece a la suite e2e: los escenarios de punta a punta usan 3 participantes y el sorteo de 3, 4, 10 y 50 ya está cubierto en `packages/core`. Falta medir el sistema completo bajo carga, sin tocar `pnpm verify` ni el CI normal.
+
+- **Dónde**: script propio (`apps/api/scripts/stress.ts`, comando `pnpm stress`) contra `wrangler dev` con un D1 temporal; no corre en CI.
+- **Escenarios**:
+  - Crear un evento de 50 participantes y que los 50 dispositivos elijan su nombre y pidan su resultado **en paralelo**: exactamente un éxito por nombre, ningún resultado repetido, nadie se toca a sí mismo.
+  - 2 dispositivos peleando por el mismo nombre repetidas veces: siempre un único ganador (`NAME_TAKEN` para el otro).
+  - Muchos eventos simultáneos (por ejemplo 200 creaciones en 10 s) sin errores 5xx.
+- **Criterios**: cero errores 5xx; la creación de un evento de 50 participantes respeta el límite de 100 parámetros por sentencia de D1 (ya hubo un 500 por esto); p95 de cada petición < 500 ms en local; filas escritas por evento dentro del presupuesto gratuito de D1 (§1 de `AGENTS.md`: 100.000 al día).
+- **Qué se mide aparte**: CPU de PBKDF2 por petición (objetivo < 5 ms) y el número de filas escritas, para vigilar el plan gratuito.
 
 ## Riesgos
 
